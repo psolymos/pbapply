@@ -81,14 +81,22 @@ Tags are the following:
     on the GUI dialogue box. Default value is \code{""}.}
   \item{nout}{Integer, the maximum number of times the progress bar is updated.
     The default value is 100. Smaller value minimizes the
-    running time overhead related to updating the progress bar.
+    running time overhead related to updating the progress bar, and
+    setting \code{nout < length(X) / ncl} (where \code{ncl} is the
+    number of workers) produces larger chunks in \code{\link{splitpb}}
+    so within-chunk load balancing (such as \code{use_lb = TRUE},
+    \code{mc.preschedule = FALSE}, or \code{future.scheduling}) can take
+    effect.
     This can be especially important for forking type parallel runs.}
   \item{min_time}{Minimum time in seconds.
     \code{\link{timerProgressBar}} output is printed only if
     estimated completion time is higher than this value.
     The default value is 0.}
-  \item{use_lb}{Switch for using load balancing when running in
-    parallel clusters. The default value is \code{FALSE}.}
+  \item{use_lb}{Switch for using load balancing (\code{\link{parLapplyLB}})
+    when running in parallel clusters. The default value is \code{FALSE}.
+    When the progress bar is active, load balancing applies only within
+    each chunk produced by \code{\link{splitpb}} and has no effect when
+    \code{length(X) <= length(cl) * nout} (at most one task per worker per chunk).}
 
 For \code{startpb} a progress bar object.
 
