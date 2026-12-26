@@ -165,9 +165,35 @@ can be slightly slower compared to using a Fork cluster
 Care must be taken to set appropriate random numbers in this case.
 
 Note the \code{use_lb} option (see \code{\link{pboptions}})
-for using load balancing when running in parallel clusters.
+for using load balancing (\code{\link{parLapplyLB}}) when running
+in parallel clusters.
 If using \code{\link{mclapply}}, the \code{...} passes
 arguments to the underlying function for further control.
+
+When the progress bar is active (\code{dopb()} is \code{TRUE}),
+\code{pblapply} (and functions built on it) splits \code{X} into chunks
+using \code{\link{splitpb}} and waits for each chunk to finish before
+updating the progress bar and dispatching the next chunk.
+Each chunk contains at most \code{ncl * k} elements, where \code{ncl} is
+the number of workers and
+\code{k = max(1L, ceiling(ceiling(length(X) / ncl) / nout))}
+(controlled by \code{nout} in \code{\link{pboptions}}, default \code{100}).
+Because workers synchronize at every chunk boundary, dynamic scheduling
+and load-balancing options such as \code{mc.preschedule = FALSE} (for
+\code{\link{mclapply}}), \code{use_lb = TRUE} (for cluster objects), and
+\code{future.scheduling} or \code{future.chunk.size} (for
+\code{cl = "future"}) apply only within each chunk.
+In particular, when \code{length(X) <= ncl * nout} (so \code{k = 1}),
+each chunk has at most one element per worker, so these options provide
+no load balancing because every worker waits until the slowest task in
+the chunk completes (options such as \code{mc.preschedule = FALSE} and
+\code{use_lb = TRUE} have no effect when \code{k = 1}).
+Setting a smaller \code{nout} below \code{length(X) / ncl}
+(equivalently \code{length(X) > ncl * nout}) via \code{\link{pboptions}}
+increases the chunk size (\code{k > 1}) so load balancing can operate
+within larger chunks at the cost of fewer progress bar updates, while
+disabling the progress bar (\code{pboptions(type = "none")}) passes
+\code{X} directly to the underlying parallel function without chunking.
 
 \code{pbwalk} is similar to \code{pblapply} but it calls \code{FUN}
 only for its side-effect and returns the input \code{X} invisibly
@@ -209,7 +235,11 @@ Sequential \code{*apply} functions:
 
 Parallel \code{*apply} functions from package 'parallel':
 \code{\link{parLapply}},
+\code{\link{parLapplyLB}},
 \code{\link{mclapply}}.
+
+Task splitting for parallel progress bar updates:
+\code{\link{splitpb}}.
 
 Setting the options: \code{\link{pboptions}}
 
